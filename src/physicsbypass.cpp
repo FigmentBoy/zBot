@@ -48,7 +48,7 @@ class $modify(GJBaseGameLayer) {
         } 
     }
 
-    float getModifiedDelta(float dt) {
+    double getModifiedDelta(float dt) {
         GJBaseGameLayer::getModifiedDelta(dt);
 
         zBot* mgr = zBot::get();

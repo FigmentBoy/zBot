@@ -25,6 +25,11 @@ void GUI::renderStateSwitcher() {
     ImGui::RadioButton("Disable", reinterpret_cast<int *>(&mgr->state), NONE);
     ImGui::SameLine();	
     if (ImGui::RadioButton("Record", reinterpret_cast<int *>(&mgr->state), RECORD)) {
+        if (GameManager::get()->getGameVariable("0176") || GameManager::get()->getGameVariable("0177")) {
+            ImGui::OpenPopup("No CBF");
+            mgr->state = NONE;
+        }
+
         if (PlayLayer::get() && !mgr->currentReplay) {
             mgr->createNewReplay(GameManager::sharedState()->getPlayLayer()->m_level);
         }
@@ -33,6 +38,16 @@ void GUI::renderStateSwitcher() {
             mgr->currentReplay->purgeAfter(PlayLayer::get()->m_gameState.m_currentProgress);
         }
     }
+
+    if (ImGui::BeginPopupModal("No CBF", NULL, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+        ImGui::Text("You cannot record with Click Between Steps or Click On Steps enabled!"); 
+
+        if (ImGui::Button("OK")) {
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
     ImGui::SameLine();
     if (ImGui::RadioButton("Playback", reinterpret_cast<int *>(&mgr->state), PLAYBACK)) {
         if (!mgr->currentReplay) {
@@ -160,7 +175,7 @@ void GUI::renderMainPanel() {
     ImGui::SameLine();
     if (ImGui::Button("Open Replays Folder")) {
         auto dir = Mod::get()->getSaveDir() / "replays";
-        if (std::filesystem::exists(dir) || std::filesystem::create_directory(dir)) {
+        if (file::createDirectoryAll(dir)) {
             utils::file::openFolder(dir);
         }
     }

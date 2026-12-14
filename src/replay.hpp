@@ -24,40 +24,31 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
         duration = inputs.size() > 0 ? inputs.back().frame / framerate : 0;
 
         auto dir = geode::prelude::Mod::get()->getSaveDir() / "replays";
-        std::ofstream f(dir / (name + ".gdr"), std::ios::binary);
+        if (auto res = file::createDirectoryAll(dir); !res) {
+            log::error("Failed to create replays directory: {}", res.unwrapErr());
+            return;
+        }
 
         auto data = exportData(false);
 
-        f.write(reinterpret_cast<const char *>(data.data()), data.size());
-        f.close();
+        if (auto res = file::writeBinary(dir / (name + ".gdr"), data); !res) {
+            log::error("Failed to save replay {}: {}", name, res.unwrapErr());
+        }
     }
 
     static zReplay* fromFile(const std::string& fileName) {
         auto dir = geode::prelude::Mod::get()->getSaveDir() / "replays";
-        if (std::filesystem::exists(dir) || std::filesystem::create_directory(dir)) {
-            std::ifstream f(dir / (fileName + ".gdr"), std::ios::binary);
-            
-            if (!f.is_open()) {
-                f = std::ifstream(dir / fileName, std::ios::binary);
-                if (!f.is_open()) return nullptr;
-            }
+        if (!file::createDirectoryAll(dir)) return nullptr;
 
-            f.seekg(0, std::ios::end);
-            auto size = f.tellg();
-            f.seekg(0, std::ios::beg);
+        auto res = file::readBinary(dir / (fileName + ".gdr"));
+        if (!res) res = file::readBinary(dir / fileName);
+        if (!res) return nullptr;
 
-            std::vector<uint8_t> data(size);
-            f.read(reinterpret_cast<char*>(data.data()), size);
-            f.close();
+        zReplay* ret = new zReplay();
+        *ret = zReplay::importData(res.unwrap());
+        ret->name = fileName;
 
-            zReplay* ret = new zReplay();
-            *ret = zReplay::importData(data);
-            ret->name = fileName;
-
-            return ret;
-        }
-
-        return nullptr;
+        return ret;
     }
 
     void purgeAfter(int frame) {
