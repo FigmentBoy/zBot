@@ -192,7 +192,7 @@ void GUI::renderMainPanel() {
         static char key[37];
 
         ImGui::SetNextItemWidth(ImGui::GetWindowWidth() - 20);
-        ImGui::InputText("##key", key, 36);
+        ImGui::InputText("##key", key, 37);
 
         if (ImGui::Button("Cancel")) {
             ImGui::CloseCurrentPopup();
