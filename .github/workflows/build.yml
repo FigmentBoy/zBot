@@ -6,6 +6,9 @@ on:
     branches:
       - "main"
 
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
@@ -14,7 +17,7 @@ jobs:
         config:
         - name: Windows
           os: windows-latest
-          
+
         - name: MacOS
           os: macos-latest
 
@@ -22,9 +25,9 @@ jobs:
     runs-on: ${{ matrix.config.os }}
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.ZBOT_GITHUB_PAT }}
+          token: ${{ github.token }}
           submodules: 'recursive'
 
       - name: Build the mod
@@ -33,7 +36,7 @@ jobs:
           combine: true
           cli: "latest"
           sdk: "nightly"
-      
+
   package:
     name: Package builds
     runs-on: ubuntu-latest
