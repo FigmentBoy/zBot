@@ -28,7 +28,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ github.token }}
-          submodules: 'recursive'
 
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
