@@ -6,8 +6,7 @@ set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
 project(zBot VERSION 3.0.0 LANGUAGES CXX)
 
-file(GLOB SOURCES
-	src/framecounting.cpp
+set(SOURCES
     src/gui.cpp
     src/keybinds.cpp
     src/physicsbypass.cpp
@@ -15,10 +14,20 @@ file(GLOB SOURCES
     src/recordmanager.cpp
     src/speedhackaudio.cpp
     # src/clickbetweenframescompat.cpp
-    src/zClickbot/clickbot.cpp
-    src/zKeyChecker/keychecker.cpp 
     # src/zPracticeMode/practicemode.cpp
 )
+
+foreach(OPTIONAL_SOURCE
+    src/framecounting.cpp
+    src/zClickbot/clickbot.cpp
+    src/zKeyChecker/keychecker.cpp
+)
+    if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${OPTIONAL_SOURCE}")
+        list(APPEND SOURCES "${OPTIONAL_SOURCE}")
+    else()
+        message(STATUS "Optional source not found, skipping: ${OPTIONAL_SOURCE}")
+    endif()
+endforeach()
 
 add_library(${PROJECT_NAME} SHARED ${SOURCES})
 
