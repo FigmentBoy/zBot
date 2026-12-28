@@ -9,6 +9,8 @@ int currIndex = 0;
 #ifdef ZBOT_HAS_CLICKBOT
 int clickBotIndex = 0;
 #endif
+zReplay* indexedReplay = nullptr;
+zState indexedState = NONE;
 
 class $modify(zGJBaseGameLayer, GJBaseGameLayer) {
     void processCommands(float delta, bool isHalfTick, bool isLastTick) {
@@ -19,6 +21,24 @@ class $modify(zGJBaseGameLayer, GJBaseGameLayer) {
         zBot* mgr = zBot::get();
 
         if (mgr->state == PLAYBACK && mgr->currentReplay) {
+            if (indexedReplay != mgr->currentReplay || indexedState != PLAYBACK) {
+                currIndex = 0;
+#ifdef ZBOT_HAS_CLICKBOT
+                clickBotIndex = 0;
+#endif
+
+                while (currIndex < mgr->currentReplay->inputs.size() &&
+                       mgr->currentReplay->inputs[currIndex].frame < m_gameState.m_currentProgress) {
+                    currIndex++;
+#ifdef ZBOT_HAS_CLICKBOT
+                    clickBotIndex++;
+#endif
+                }
+
+                indexedReplay = mgr->currentReplay;
+            }
+            indexedState = PLAYBACK;
+
             while (currIndex < mgr->currentReplay->inputs.size() && 
                    mgr->currentReplay->inputs[currIndex].frame < m_gameState.m_currentProgress) {
                 
@@ -36,6 +56,9 @@ class $modify(zGJBaseGameLayer, GJBaseGameLayer) {
                 mgr->playSound(click.player2, click.button, click.down);
             }
 #endif
+        }
+        else {
+            indexedState = mgr->state;
         }
     }
 };
@@ -67,6 +90,8 @@ class $modify(PlayLayer) {
                 clickBotIndex++;
             }
 #endif
+            indexedReplay = mgr->currentReplay;
+            indexedState = PLAYBACK;
         }
     }
 };
