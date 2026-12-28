@@ -65,7 +65,11 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
         }
 
         for (auto const& path : files.unwrap()) {
-            auto fileName = path.filename().string();
+            auto fileNameView = path.filename();
+            if (!fileNameView) {
+                continue;
+            }
+            auto fileName = fileNameView->string();
             if (fileName.size() <= 4 || fileName.substr(fileName.size() - 4) != ".gdr") {
                 continue;
             }
