@@ -39,7 +39,7 @@ $on_game(Loaded){
         }
 
         if (mgr->state == PLAYBACK) {
-            mgr->state = NONE;
+            mgr->state = NEUTRAL;
         } else if (mgr->currentReplay && PlayLayer::get()) {
             mgr->state = PLAYBACK;
         }

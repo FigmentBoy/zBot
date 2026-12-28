@@ -1,6 +1,5 @@
 #include "zBot.hpp"
 #include "replay.hpp"
-#include "gui.hpp"
 
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
@@ -34,10 +33,8 @@ class $modify(PlayLayer) {
         }
 
         if (!recording) {
-            mgr->currentReplay = GUI::get()->key
-                ? zReplay::findForLevel(lvl->m_levelID)
-                : nullptr;
-            mgr->state = NONE;
+            mgr->currentReplay = zReplay::findForLevel(lvl->m_levelID);
+            mgr->state = NEUTRAL;
         }
 
         return true;

@@ -23,11 +23,11 @@ void GUI::renderStateSwitcher() {
     zBot* mgr = zBot::get();
     int selectedState = mgr->state;
 
-    if (ImGui::RadioButton("Disable", &selectedState, NONE)) {
+    if (ImGui::RadioButton("Neutral", &selectedState, NEUTRAL)) {
         if (mgr->state == RECORD) {
             mgr->stopRecording();
         } else {
-            mgr->state = NONE;
+            mgr->state = NEUTRAL;
         }
     }
     ImGui::SameLine();
@@ -48,7 +48,7 @@ void GUI::renderStateSwitcher() {
 
     ImGui::SameLine();
     if (ImGui::RadioButton("Playback", &selectedState, PLAYBACK)) {
-        mgr->state = mgr->currentReplay ? PLAYBACK : NONE;
+        mgr->state = mgr->currentReplay ? PLAYBACK : NEUTRAL;
     }
 }
 
@@ -76,7 +76,7 @@ void RenderInfoPanel() {
     ImGui::Text("Set TPS: ");
     ImGui::InputFloat("##tps", &tempTPS);
     if (ImGui::Button("Apply TPS")) {
-        if (mgr->state == NONE || !PlayLayer::get()) mgr->tps = tempTPS;
+        if (mgr->state == NEUTRAL || !PlayLayer::get()) mgr->tps = tempTPS;
     }
 
     ImGui::NewLine();
@@ -246,7 +246,7 @@ void GUI::renderer() {
         );
     }
 
-    if (!key && zBot::get()->state != NONE && PlayLayer::get()) {
+    if (!key && zBot::get()->state != NEUTRAL && PlayLayer::get()) {
         ImGui::PushFont(vl);
         
         char key1[16] = "6g6tT67BOYXNQDd";

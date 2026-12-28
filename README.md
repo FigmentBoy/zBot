@@ -11,4 +11,4 @@ The provided version of zBot fully encompasses all of zBot's recording and playb
 
 When optional source files are absent, CMake skips them. Without `zKeyChecker`, key-gated features remain unavailable. Without `zClickbot`, replay playback omits click audio. Local configuration also requires `GEODE_SDK` to point to an installed Geode SDK.
 
-The in-game keybind settings include separate playback and recording toggles. Replays are named by level ID and, with a valid product key, a matching replay is loaded when a level opens. While recording, use the GUI's **Save Recording** button to save without completing the level; a recording indicator remains visible while the GUI is closed.
+The in-game keybind settings include separate playback and recording toggles. Replays are named by level ID and a matching replay is loaded when its level opens; playback starts only when selected or toggled on. While recording, use the GUI's **Save Recording** button to save without completing the level; a recording indicator remains visible while the GUI is closed.
