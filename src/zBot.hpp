@@ -5,7 +5,7 @@
 using namespace geode::prelude;
 
 enum zState {
-    NONE, RECORD, PLAYBACK
+    NEUTRAL, RECORD, PLAYBACK
 };
 
 enum zError {
@@ -20,7 +20,7 @@ enum zError {
 
 class zBot {
 public:
-    zState state = NONE;
+    zState state = NEUTRAL;
     zError error = ERROR_NONE;
 
     bool fmodified = false;
@@ -40,14 +40,40 @@ public:
     
     double speed = 1;
     double tps = 240.f;
-    zReplay* currentReplay;
+    zReplay* currentReplay = nullptr;
 
     void createNewReplay(GJGameLevel* level) {
         currentReplay = new zReplay();
         currentReplay->levelInfo.id = level->m_levelID;
         currentReplay->levelInfo.name = level->m_levelName;
-        currentReplay->name = level->m_levelName;
+        currentReplay->name = std::to_string(level->m_levelID);
         currentReplay->framerate = tps;
+    }
+
+    bool startRecording() {
+        auto playLayer = PlayLayer::get();
+        if (playLayer &&
+            (GameManager::get()->getGameVariable("0176") ||
+             GameManager::get()->getGameVariable("0177"))) {
+            return false;
+        }
+
+        if (playLayer) {
+            createNewReplay(playLayer->m_level);
+            currentReplay->purgeAfter(playLayer->m_gameState.m_currentProgress);
+        } else {
+            currentReplay = nullptr;
+        }
+
+        state = RECORD;
+        return true;
+    }
+
+    void stopRecording() {
+        if (state == RECORD && currentReplay) {
+            currentReplay->save();
+        }
+        state = NEUTRAL;
     }
 
     static auto* get() {

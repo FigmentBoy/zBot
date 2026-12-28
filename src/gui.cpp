@@ -21,21 +21,19 @@ void GUI::renderReplayInfo() {
 
 void GUI::renderStateSwitcher() {
     zBot* mgr = zBot::get();
+    int selectedState = mgr->state;
 
-    ImGui::RadioButton("Disable", reinterpret_cast<int *>(&mgr->state), NONE);
-    ImGui::SameLine();	
-    if (ImGui::RadioButton("Record", reinterpret_cast<int *>(&mgr->state), RECORD)) {
-        if (GameManager::get()->getGameVariable("0176") || GameManager::get()->getGameVariable("0177")) {
+    if (ImGui::RadioButton("Neutral", &selectedState, NEUTRAL)) {
+        if (mgr->state == RECORD) {
+            mgr->stopRecording();
+        } else {
+            mgr->state = NEUTRAL;
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Record", &selectedState, RECORD) && mgr->state != RECORD) {
+        if (!mgr->startRecording()) {
             ImGui::OpenPopup("No CBF");
-            mgr->state = NONE;
-        }
-
-        if (PlayLayer::get() && !mgr->currentReplay) {
-            mgr->createNewReplay(GameManager::sharedState()->getPlayLayer()->m_level);
-        }
-
-        if (PlayLayer::get()) {
-            mgr->currentReplay->purgeAfter(PlayLayer::get()->m_gameState.m_currentProgress);
         }
     }
 
@@ -49,10 +47,8 @@ void GUI::renderStateSwitcher() {
     }
 
     ImGui::SameLine();
-    if (ImGui::RadioButton("Playback", reinterpret_cast<int *>(&mgr->state), PLAYBACK)) {
-        if (!mgr->currentReplay) {
-            mgr->state = NONE;
-        }
+    if (ImGui::RadioButton("Playback", &selectedState, PLAYBACK)) {
+        mgr->state = mgr->currentReplay ? PLAYBACK : NEUTRAL;
     }
 }
 
@@ -80,7 +76,7 @@ void RenderInfoPanel() {
     ImGui::Text("Set TPS: ");
     ImGui::InputFloat("##tps", &tempTPS);
     if (ImGui::Button("Apply TPS")) {
-        if (mgr->state == NONE || !PlayLayer::get()) mgr->tps = tempTPS;
+        if (mgr->state == NEUTRAL || !PlayLayer::get()) mgr->tps = tempTPS;
     }
 
     ImGui::NewLine();
@@ -165,14 +161,64 @@ void GUI::renderMainPanel() {
                 }
             }
         }
+
     } else {
-        ImGui::Text("Upgrade to import replays!");
+        ImGui::Text("Upgrade for replay import by name!");
         if (ImGui::Button("Upgrade to Pro!")) {
             system("start https://zbot.figmentcoding.me/");
         }
     }
 
-    ImGui::SameLine();
+    if (ImGui::Button("Import Replay File...")) {
+        if (mgr->state == RECORD) {
+            FLAlertLayer::create(
+                "Stop Recording First",
+                "Save and stop the current recording before importing another replay.",
+                "OK"
+            )->show();
+        } else {
+            async::spawn(
+                file::pick(file::PickMode::OpenFile, file::FilePickOptions {
+                    .filters = { file::FilePickOptions::Filter {
+                        .description = "Replay Files",
+                        .files = { "*.gdr", "*.gdp", "*.json" },
+                    }}
+                }),
+                [](Result<std::optional<asp::fs::Path>> result) {
+                    if (!result) {
+                        FLAlertLayer::create(
+                            "Replay Import Failed",
+                            result.unwrapErr(),
+                            "OK"
+                        )->show();
+                        return;
+                    }
+
+                    auto selectedPath = std::move(result).unwrap();
+                    if (!selectedPath) {
+                        return;
+                    }
+
+                    auto imported = zReplay::importFromPath(*selectedPath);
+                    if (!imported) {
+                        FLAlertLayer::create(
+                            "Replay Import Failed",
+                            imported.unwrapErr(),
+                            "OK"
+                        )->show();
+                        return;
+                    }
+
+                    zBot* mgr = zBot::get();
+                    mgr->currentReplay = std::move(imported).unwrap();
+                    mgr->state = PLAYBACK;
+                }
+            );
+        }
+    }
+
+    if (key) ImGui::NewLine();
+    else ImGui::SameLine();
     if (ImGui::Button("Open Replays Folder")) {
         auto dir = Mod::get()->getSaveDir() / "replays";
         if (file::createDirectoryAll(dir)) {
@@ -224,9 +270,9 @@ void GUI::renderMainPanel() {
         ImGui::EndPopup();
     }
 
-    if (mgr->currentReplay) {
+    if (mgr->state == RECORD && mgr->currentReplay) {
         ImGui::NewLine();
-        ImGui::Text("Override Recording Name");
+        ImGui::Text("Recording Name");
         ImGui::InputText("##replayname", tempReplayName, sizeof(tempReplayName));
         if (ImGui::Button("Apply")) {
             mgr->currentReplay->name = tempReplayName;
@@ -234,8 +280,8 @@ void GUI::renderMainPanel() {
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Manually Save to File")) {
-            mgr->currentReplay->save();
+        if (ImGui::Button("Save & Stop Recording")) {
+            mgr->stopRecording();
         }
     }
     
@@ -244,21 +290,10 @@ void GUI::renderMainPanel() {
 }
 
 void GUI::renderer() {
-    if (!key && zBot::get()->state != NONE && PlayLayer::get()) {
-        ImGui::PushFont(vl);
-        
-        char key1[16] = "6g6tT67BOYXNQDd";
-        char key2[16] = "f\bA\021&SSb- x4\023+\020";
-        char text[16];
-        
-        for (int i = 0; i < 16; i++) {
-            text[i] = key1[i] ^ key2[i];
-        }
-
-
-        ImVec2 displaySize = ImGui::GetIO().DisplaySize;
-        ImGui::GetForegroundDrawList()->AddText(ImVec2((displaySize.x - ImGui::CalcTextSize(text).x) / 2.f, displaySize.y - 130), ImColor(1.f, 1.f, 1.f, 0.5), text);
-        ImGui::PopFont();
+    if (zBot::get()->state == RECORD) {
+        ImGui::GetForegroundDrawList()->AddText(
+            ImVec2(20.f, 20.f), IM_COL32(255, 64, 64, 255), "RECORDING"
+        );
     }
 
     if (!visible) return;
@@ -360,7 +395,6 @@ void GUI::setup() {
 
     s = io.Fonts->AddFontFromFileTTF(path.c_str(), 18.0f);
     l = io.Fonts->AddFontFromFileTTF(path.c_str(), 28.0f);
-    vl = io.Fonts->AddFontFromFileTTF(path.c_str(), 100.0f);
     io.Fonts->Build();
 }
 

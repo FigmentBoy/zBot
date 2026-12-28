@@ -21,12 +21,23 @@ class $modify(GJBaseGameLayer) {
 class $modify(PlayLayer) {
     bool init(GJGameLevel* lvl, bool dontCreateObjects) {        
         zBot* mgr = zBot::get();
+        bool recording = mgr->state == RECORD;
         
-        if (mgr->state == RECORD) {
+        if (recording) {
             mgr->createNewReplay(lvl);
         }
 
-        return PlayLayer::init(lvl, dontCreateObjects);
+        bool result = PlayLayer::init(lvl, dontCreateObjects);
+        if (!result) {
+            return false;
+        }
+
+        if (!recording) {
+            mgr->currentReplay = zReplay::findForLevel(lvl->m_levelID);
+            mgr->state = NEUTRAL;
+        }
+
+        return true;
     }
 
     void resetLevel() {

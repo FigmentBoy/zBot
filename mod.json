@@ -1,5 +1,5 @@
 {
-	"geode": "6.1.0",
+	"geode": "6.2.0",
 	"gd": {
 		"win": "2.2091",
 		"mac": "2.2091"
@@ -46,6 +46,20 @@
 			"name": "Frame Advance",
 			"description": "Advances the game by one frame (only works when the game is paused)",
 			"default": "C",
+			"category": "universal"
+		},
+		"toggle_playback": {
+			"type": "keybind",
+			"name": "Toggle Playback",
+			"description": "Toggles between playback and neutral",
+			"default": "P",
+			"category": "universal"
+		},
+		"toggle_recording": {
+			"type": "keybind",
+			"name": "Toggle Recording",
+			"description": "Starts or stops macro recording",
+			"default": "R",
 			"category": "universal"
 		}
 	},
