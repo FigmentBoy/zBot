@@ -217,7 +217,8 @@ void GUI::renderMainPanel() {
         }
     }
 
-    ImGui::SameLine();
+    if (key) ImGui::NewLine();
+    else ImGui::SameLine();
     if (ImGui::Button("Open Replays Folder")) {
         auto dir = Mod::get()->getSaveDir() / "replays";
         if (file::createDirectoryAll(dir)) {
