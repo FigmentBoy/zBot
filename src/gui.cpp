@@ -230,8 +230,8 @@ void GUI::renderMainPanel() {
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Save Recording")) {
-            mgr->currentReplay->save();
+        if (ImGui::Button("Save & Stop Recording")) {
+            mgr->stopRecording();
         }
     }
     
@@ -244,23 +244,6 @@ void GUI::renderer() {
         ImGui::GetForegroundDrawList()->AddText(
             ImVec2(20.f, 20.f), IM_COL32(255, 64, 64, 255), "RECORDING"
         );
-    }
-
-    if (!key && zBot::get()->state != NEUTRAL && PlayLayer::get()) {
-        ImGui::PushFont(vl);
-        
-        char key1[16] = "6g6tT67BOYXNQDd";
-        char key2[16] = "f\bA\021&SSb- x4\023+\020";
-        char text[16];
-        
-        for (int i = 0; i < 16; i++) {
-            text[i] = key1[i] ^ key2[i];
-        }
-
-
-        ImVec2 displaySize = ImGui::GetIO().DisplaySize;
-        ImGui::GetForegroundDrawList()->AddText(ImVec2((displaySize.x - ImGui::CalcTextSize(text).x) / 2.f, displaySize.y - 130), ImColor(1.f, 1.f, 1.f, 0.5), text);
-        ImGui::PopFont();
     }
 
     if (!visible) return;
@@ -362,7 +345,6 @@ void GUI::setup() {
 
     s = io.Fonts->AddFontFromFileTTF(path.c_str(), 18.0f);
     l = io.Fonts->AddFontFromFileTTF(path.c_str(), 28.0f);
-    vl = io.Fonts->AddFontFromFileTTF(path.c_str(), 100.0f);
     io.Fonts->Build();
 }
 
