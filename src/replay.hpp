@@ -122,6 +122,9 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
             return nullptr;
         }
 
+        auto expectedFileName = std::to_string(levelID) + ".gdr";
+        zReplay* metadataMatch = nullptr;
+
         for (auto const& path : files.unwrap()) {
             auto fileNameView = path.filename();
             if (!fileNameView) {
@@ -138,16 +141,33 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
                 continue;
             }
 
-            auto replay = new zReplay();
-            *replay = zReplay::importData(data.unwrap());
-            if (replay->levelInfo.id == levelID) {
-                replay->name = fileName.substr(0, fileName.size() - 4);
-                return replay;
+            zReplay replay;
+            try {
+                replay = zReplay::importData(data.unwrap());
+            } catch (std::exception const& error) {
+                log::warn("Skipping invalid replay {}: {}", fileName, error.what());
+                continue;
             }
-            delete replay;
+
+            auto replayName = fileName.substr(0, fileName.size() - 4);
+            if (fileName == expectedFileName) {
+                if (metadataMatch) {
+                    delete metadataMatch;
+                }
+                auto result = new zReplay();
+                *result = std::move(replay);
+                result->name = std::move(replayName);
+                return result;
+            }
+
+            if (!metadataMatch && replay.levelInfo.id == levelID) {
+                metadataMatch = new zReplay();
+                *metadataMatch = std::move(replay);
+                metadataMatch->name = std::move(replayName);
+            }
         }
 
-        return nullptr;
+        return metadataMatch;
     }
 
     void purgeAfter(int frame) {
