@@ -32,4 +32,28 @@ $on_game(Loaded){
             mgr->doAdvance = !mgr->doAdvance;
         }
     });
+
+    listenForKeybindSettingPresses("toggle_playback", [=](Keybind const& keybind, bool down, bool repeat, double timestamp) {
+        if (!down || repeat || ImGui::GetIO().WantCaptureKeyboard || mgr->state == RECORD) {
+            return;
+        }
+
+        if (mgr->state == PLAYBACK) {
+            mgr->state = NONE;
+        } else if (mgr->currentReplay && PlayLayer::get()) {
+            mgr->state = PLAYBACK;
+        }
+    });
+
+    listenForKeybindSettingPresses("toggle_recording", [=](Keybind const& keybind, bool down, bool repeat, double timestamp) {
+        if (!down || repeat || ImGui::GetIO().WantCaptureKeyboard) {
+            return;
+        }
+
+        if (mgr->state == RECORD) {
+            mgr->stopRecording();
+        } else if (PlayLayer::get() && !mgr->startRecording()) {
+            log::warn("Recording cannot start while Click Between Steps or Click On Steps is enabled.");
+        }
+    });
 }

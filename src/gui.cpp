@@ -21,21 +21,19 @@ void GUI::renderReplayInfo() {
 
 void GUI::renderStateSwitcher() {
     zBot* mgr = zBot::get();
+    int selectedState = mgr->state;
 
-    ImGui::RadioButton("Disable", reinterpret_cast<int *>(&mgr->state), NONE);
-    ImGui::SameLine();	
-    if (ImGui::RadioButton("Record", reinterpret_cast<int *>(&mgr->state), RECORD)) {
-        if (GameManager::get()->getGameVariable("0176") || GameManager::get()->getGameVariable("0177")) {
-            ImGui::OpenPopup("No CBF");
+    if (ImGui::RadioButton("Disable", &selectedState, NONE)) {
+        if (mgr->state == RECORD) {
+            mgr->stopRecording();
+        } else {
             mgr->state = NONE;
         }
-
-        if (PlayLayer::get() && !mgr->currentReplay) {
-            mgr->createNewReplay(GameManager::sharedState()->getPlayLayer()->m_level);
-        }
-
-        if (PlayLayer::get()) {
-            mgr->currentReplay->purgeAfter(PlayLayer::get()->m_gameState.m_currentProgress);
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Record", &selectedState, RECORD) && mgr->state != RECORD) {
+        if (!mgr->startRecording()) {
+            ImGui::OpenPopup("No CBF");
         }
     }
 
@@ -49,10 +47,8 @@ void GUI::renderStateSwitcher() {
     }
 
     ImGui::SameLine();
-    if (ImGui::RadioButton("Playback", reinterpret_cast<int *>(&mgr->state), PLAYBACK)) {
-        if (!mgr->currentReplay) {
-            mgr->state = NONE;
-        }
+    if (ImGui::RadioButton("Playback", &selectedState, PLAYBACK)) {
+        mgr->state = mgr->currentReplay ? PLAYBACK : NONE;
     }
 }
 
@@ -224,9 +220,9 @@ void GUI::renderMainPanel() {
         ImGui::EndPopup();
     }
 
-    if (mgr->currentReplay) {
+    if (mgr->state == RECORD && mgr->currentReplay) {
         ImGui::NewLine();
-        ImGui::Text("Override Recording Name");
+        ImGui::Text("Recording Name");
         ImGui::InputText("##replayname", tempReplayName, sizeof(tempReplayName));
         if (ImGui::Button("Apply")) {
             mgr->currentReplay->name = tempReplayName;
@@ -234,7 +230,7 @@ void GUI::renderMainPanel() {
         }
 
         ImGui::SameLine();
-        if (ImGui::Button("Manually Save to File")) {
+        if (ImGui::Button("Save Recording")) {
             mgr->currentReplay->save();
         }
     }
@@ -244,6 +240,12 @@ void GUI::renderMainPanel() {
 }
 
 void GUI::renderer() {
+    if (zBot::get()->state == RECORD) {
+        ImGui::GetForegroundDrawList()->AddText(
+            ImVec2(20.f, 20.f), IM_COL32(255, 64, 64, 255), "RECORDING"
+        );
+    }
+
     if (!key && zBot::get()->state != NONE && PlayLayer::get()) {
         ImGui::PushFont(vl);
         

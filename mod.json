@@ -47,6 +47,20 @@
 			"description": "Advances the game by one frame (only works when the game is paused)",
 			"default": "C",
 			"category": "universal"
+		},
+		"toggle_playback": {
+			"type": "keybind",
+			"name": "Toggle Playback",
+			"description": "Toggles between playback and disabled",
+			"default": "P",
+			"category": "universal"
+		},
+		"toggle_recording": {
+			"type": "keybind",
+			"name": "Toggle Recording",
+			"description": "Starts or stops macro recording",
+			"default": "R",
+			"category": "universal"
 		}
 	},
 	"early-load": true,

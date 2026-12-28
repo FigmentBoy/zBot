@@ -51,6 +51,47 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
         return ret;
     }
 
+    static zReplay* findForLevel(int levelID) {
+        auto dir = geode::prelude::Mod::get()->getSaveDir() / "replays";
+        if (auto res = file::createDirectoryAll(dir); !res) {
+            log::error("Failed to create replays directory: {}", res.unwrapErr());
+            return nullptr;
+        }
+
+        auto files = file::readDirectory(dir);
+        if (!files) {
+            log::error("Failed to scan replays directory: {}", files.unwrapErr());
+            return nullptr;
+        }
+
+        for (auto const& path : files.unwrap()) {
+            auto fileNameView = path.filename();
+            if (!fileNameView) {
+                continue;
+            }
+            auto fileName = fileNameView->string();
+            if (fileName.size() <= 4 || fileName.substr(fileName.size() - 4) != ".gdr") {
+                continue;
+            }
+
+            auto data = file::readBinary(path);
+            if (!data) {
+                log::warn("Skipping unreadable replay {}: {}", fileName, data.unwrapErr());
+                continue;
+            }
+
+            auto replay = new zReplay();
+            *replay = zReplay::importData(data.unwrap());
+            if (replay->levelInfo.id == levelID) {
+                replay->name = fileName.substr(0, fileName.size() - 4);
+                return replay;
+            }
+            delete replay;
+        }
+
+        return nullptr;
+    }
+
     void purgeAfter(int frame) {
         inputs.erase(std::remove_if(inputs.begin(), inputs.end(), [frame](zInput& input) {
             return input.frame >= frame;
