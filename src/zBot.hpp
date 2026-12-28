@@ -5,7 +5,7 @@
 using namespace geode::prelude;
 
 enum zState {
-    NONE, RECORD, PLAYBACK
+    NEUTRAL, RECORD, PLAYBACK
 };
 
 enum zError {
@@ -20,7 +20,7 @@ enum zError {
 
 class zBot {
 public:
-    zState state = NONE;
+    zState state = NEUTRAL;
     zError error = ERROR_NONE;
 
     bool fmodified = false;
@@ -73,7 +73,7 @@ public:
         if (state == RECORD && currentReplay) {
             currentReplay->save();
         }
-        state = NONE;
+        state = NEUTRAL;
     }
 
     static auto* get() {

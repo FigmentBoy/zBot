@@ -51,7 +51,7 @@
 		"toggle_playback": {
 			"type": "keybind",
 			"name": "Toggle Playback",
-			"description": "Toggles between playback and disabled",
+			"description": "Toggles between playback and neutral",
 			"default": "P",
 			"category": "universal"
 		},

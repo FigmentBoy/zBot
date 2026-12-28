@@ -10,7 +10,7 @@ int currIndex = 0;
 int clickBotIndex = 0;
 #endif
 zReplay* indexedReplay = nullptr;
-zState indexedState = NONE;
+zState indexedState = NEUTRAL;
 
 class $modify(zGJBaseGameLayer, GJBaseGameLayer) {
     void processCommands(float delta, bool isHalfTick, bool isLastTick) {
