@@ -8,3 +8,5 @@ zBot is a revolutionary **free cross-platform replay bot** developed by [fig](ht
 
 ## License information
 The provided version of zBot fully encompasses all of zBot's recording and playback features, with the notable omission of the zKeyChecker files. While you are permitted to build and modify the source on your own device, zBot's [license](LICENSE) does not permit the distribution of such builds.
+
+When optional source files are absent, CMake skips them. Without `zKeyChecker`, key-gated features remain unavailable. Local configuration also requires `GEODE_SDK` to point to an installed Geode SDK.
