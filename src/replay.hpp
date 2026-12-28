@@ -51,6 +51,55 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
         return ret;
     }
 
+    static Result<zReplay*> importFromPath(const asp::fs::Path& sourcePath) {
+        auto data = file::readBinary(sourcePath);
+        if (!data) {
+            return Err(std::string("Unable to read replay file: ") + data.unwrapErr());
+        }
+
+        auto fileNameView = sourcePath.filename();
+        if (!fileNameView) {
+            return Err("Selected file has no filename");
+        }
+
+        auto replayName = fileNameView->string();
+        auto extension = replayName.find_last_of('.');
+        if (extension != std::string::npos && extension > 0) {
+            replayName.resize(extension);
+        }
+        if (replayName.empty()) {
+            return Err("Selected file has an invalid filename");
+        }
+
+        zReplay imported;
+        try {
+            imported = zReplay::importData(data.unwrap());
+        } catch (std::exception const& error) {
+            return Err(std::string("Unsupported or invalid replay file: ") + error.what());
+        }
+
+        auto dir = geode::prelude::Mod::get()->getSaveDir() / "replays";
+        if (auto result = file::createDirectoryAll(dir); !result) {
+            return Err(std::string("Unable to create replays folder: ") + result.unwrapErr());
+        }
+
+        auto importName = replayName;
+        auto importPath = dir / (importName + ".gdr");
+        for (size_t suffix = 2; importPath.exists(); ++suffix) {
+            importName = replayName + " (" + std::to_string(suffix) + ")";
+            importPath = dir / (importName + ".gdr");
+        }
+
+        if (auto result = file::writeBinary(importPath, data.unwrap()); !result) {
+            return Err(std::string("Unable to copy replay into zBot's replays folder: ") + result.unwrapErr());
+        }
+
+        auto replay = new zReplay();
+        *replay = std::move(imported);
+        replay->name = importName;
+        return Ok(replay);
+    }
+
     static zReplay* findForLevel(int levelID) {
         auto dir = geode::prelude::Mod::get()->getSaveDir() / "replays";
         if (auto res = file::createDirectoryAll(dir); !res) {

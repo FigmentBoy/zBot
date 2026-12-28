@@ -161,6 +161,55 @@ void GUI::renderMainPanel() {
                 }
             }
         }
+
+        ImGui::SameLine();
+        if (ImGui::Button("Import Replay File...")) {
+            if (mgr->state == RECORD) {
+                FLAlertLayer::create(
+                    "Stop Recording First",
+                    "Save and stop the current recording before importing another replay.",
+                    "OK"
+                )->show();
+            } else {
+                async::spawn(
+                    file::pick(file::PickMode::OpenFile, file::FilePickOptions {
+                        .filters = { file::FilePickOptions::Filter {
+                            .description = "Replay Files",
+                            .files = { "*.gdr", "*.gdp", "*.json" },
+                        }}
+                    }),
+                    [](Result<std::optional<asp::fs::Path>> result) {
+                        if (!result) {
+                            FLAlertLayer::create(
+                                "Replay Import Failed",
+                                result.unwrapErr(),
+                                "OK"
+                            )->show();
+                            return;
+                        }
+
+                        auto selectedPath = std::move(result).unwrap();
+                        if (!selectedPath) {
+                            return;
+                        }
+
+                        auto imported = zReplay::importFromPath(*selectedPath);
+                        if (!imported) {
+                            FLAlertLayer::create(
+                                "Replay Import Failed",
+                                imported.unwrapErr(),
+                                "OK"
+                            )->show();
+                            return;
+                        }
+
+                        zBot* mgr = zBot::get();
+                        mgr->currentReplay = std::move(imported).unwrap();
+                        mgr->state = PLAYBACK;
+                    }
+                );
+            }
+        }
     } else {
         ImGui::Text("Upgrade to import replays!");
         if (ImGui::Button("Upgrade to Pro!")) {
@@ -168,7 +217,8 @@ void GUI::renderMainPanel() {
         }
     }
 
-    ImGui::SameLine();
+    if (key) ImGui::NewLine();
+    else ImGui::SameLine();
     if (ImGui::Button("Open Replays Folder")) {
         auto dir = Mod::get()->getSaveDir() / "replays";
         if (file::createDirectoryAll(dir)) {
