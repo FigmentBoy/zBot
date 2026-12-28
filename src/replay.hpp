@@ -54,7 +54,10 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
     static Result<zReplay*> importFromPath(const asp::fs::Path& sourcePath) {
         auto data = file::readBinary(sourcePath);
         if (!data) {
-            return Err(std::string("Unable to read replay file: ") + data.unwrapErr());
+            return Err(
+                std::string("Unable to read replay file: ") +
+                data.unwrapErr().toString()
+            );
         }
 
         auto fileNameView = sourcePath.filename();
@@ -80,7 +83,10 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
 
         auto dir = geode::prelude::Mod::get()->getSaveDir() / "replays";
         if (auto result = file::createDirectoryAll(dir); !result) {
-            return Err(std::string("Unable to create replays folder: ") + result.unwrapErr());
+            return Err(
+                std::string("Unable to create replays folder: ") +
+                result.unwrapErr().toString()
+            );
         }
 
         auto importName = replayName;
@@ -91,7 +97,10 @@ struct zReplay : gdr::Replay<zReplay, zInput> {
         }
 
         if (auto result = file::writeBinary(importPath, data.unwrap()); !result) {
-            return Err(std::string("Unable to copy replay into zBot's replays folder: ") + result.unwrapErr());
+            return Err(
+                std::string("Unable to copy replay into zBot's replays folder: ") +
+                result.unwrapErr().toString()
+            );
         }
 
         auto replay = new zReplay();
